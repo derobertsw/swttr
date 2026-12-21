@@ -90,9 +90,11 @@ export function isAnalyticsAllowed(userAgent: string, isNativePlatform: boolean)
 function hasLocalStorage(): boolean {
   try {
     const probe = "__swttr_analytics_probe__";
+    // Same check PostHog makes: a write that can't be read back counts as unavailable.
     window.localStorage.setItem(probe, probe);
+    const readable = window.localStorage.getItem(probe) === probe;
     window.localStorage.removeItem(probe);
-    return true;
+    return readable;
   } catch {
     return false;
   }

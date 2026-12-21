@@ -167,6 +167,16 @@ describe("initAnalytics", () => {
     }
   });
 
+  it("keeps the ID in memory when local storage can't be read back", async () => {
+    const getItem = vi.spyOn(Storage.prototype, "getItem").mockReturnValue(null);
+    try {
+      await expect(initAnalytics()).resolves.toBe(true);
+      expect(init.mock.calls[0][1]).toMatchObject({ persistence: "memory" });
+    } finally {
+      getItem.mockRestore();
+    }
+  });
+
   it("stays off without a key or host", async () => {
     vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "");
     await expect(initAnalytics()).resolves.toBe(false);
