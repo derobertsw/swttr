@@ -57,3 +57,12 @@ apple/**/.swiftpm/
 macos/.build/
 macos/.swiftpm/
 macos/*.xcodeproj/
+
+.projects/cache
+.projects/vault
+.projects/state.local.json
+.projects/state.test.json
+.projects/state.local.test.json
+.env
+.env.*
+!.env.example
