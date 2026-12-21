@@ -73,6 +73,14 @@ describe('heuristic foot band and sock suggestion (#405)', () => {
       .toMatch(/^Feet, sized for the descent \(estimate\): /);
   });
 
+  it('counts a gap of exactly the tolerance as reaching the band', () => {
+    // 1.12 - 1.09 is 0.030000000000000027 in floating point.
+    expect(assessFootwear('alpine_skiing', { min: 1.12, neutral: 1.2 })).toMatchObject({
+      state: 'selected', thermal_status: 'in_range', sock: { weight: 'midweight' }, clo: 1.09,
+    });
+    expect(assessFootwear('alpine_skiing', { min: 1.03, neutral: 1.1 }).sock.weight).toBe('light');
+  });
+
   it('follows the hands\' baseline without the CoWEDA extremity buffer', () => {
     const r = request(-15);
     const targets = alpine.computeTargets(r);

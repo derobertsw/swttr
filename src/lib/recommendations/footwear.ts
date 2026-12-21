@@ -13,15 +13,15 @@
  * Clo is on USARIEM T18-01's foot part-manikin scale: total insulation minus
  * the bare manikin's air layer. Only the midweight sock (0.39 clo, T18-01's
  * sock) is measured. Every footwear value and the other sock weights are
- * SWTTR estimates, bracketed by that sock and T18-01's extreme-cold bootie
- * (1.42 clo). Footwear and sock clo are added, as T18-01 added layers.
+ * SWTTR estimates, with that sock and T18-01's extreme-cold bootie (1.42 clo)
+ * as reference points, not bounds: thin and light socks, shoes and XC boots
+ * sit below the sock. Footwear and sock clo are added, as T18-01 added layers.
  *
  * Feet stay out of the comfort score and verdict, and nothing here is a toe
  * temperature, a frostbite risk or an exposure time. See
  * docs/footwear-heuristic.md.
  */
 import type { ActivityType } from '@/lib/biophysics/constants';
-import { localThermalStatus } from '@/lib/biophysics/comfort';
 import type { FootwearAssessment } from '@/types/biophysics';
 
 type SockWeight = FootwearAssessment['sock']['weight'];
@@ -93,8 +93,15 @@ export function assessFootwear(
 ): FootwearAssessment {
   const footwear = ASSUMED_FOOTWEAR[activity];
   const socks = SOCK_WEIGHTS.filter(sock => footwear.socks.includes(sock.weight));
-  const status = (sock: FootwearAssessment['sock']) =>
-    localThermalStatus(round2(footwear.clo + sock.clo), band.min, band.neutral, FOOT_CLO_EPSILON);
+  // localThermalStatus's rule, on gaps rounded to hundredths: clo and band
+  // are both hundredths, so a gap of exactly the tolerance (1.12 - 1.09) must
+  // not count as short through floating-point error.
+  const status = (sock: FootwearAssessment['sock']): FootwearAssessment['thermal_status'] => {
+    const clo = round2(footwear.clo + sock.clo);
+    if (round2(band.min - clo) > FOOT_CLO_EPSILON) return 'under';
+    if (round2(clo - band.neutral) > FOOT_CLO_EPSILON) return 'over';
+    return 'in_range';
+  };
   const sock = socks.find(option => status(option) !== 'under') ?? socks[socks.length - 1];
   const clo = round2(footwear.clo + sock.clo);
   const thermal_status = status(sock);

@@ -36,9 +36,9 @@ Clo is on USARIEM T18-01's foot part-manikin scale: total insulation with the it
 | XC ski boots | 0.35 | Estimate: about one sock's worth |
 | Touring boots | 0.60 | Estimate: shell and thin liner |
 | Alpine boots | 0.70 | Estimate: shell and foam liner |
-| Extreme-cold bootie | 1.42 | **Measured**: T18-01; the warm end of the bracket, not used as an item |
+| Extreme-cold bootie | 1.42 | **Measured**: T18-01; a warm reference point, not used as an item |
 
-Every estimate sits between the measured sock and the measured bootie. None has a source of its own. Because each sport's multiplier is calibrated against its own footwear (below), the absolute footwear values mostly set how many sock steps a sport has before it runs short, not where the band sits.
+The measured sock and bootie are reference points, not bounds: the thin and light socks, the shoes and the XC boots sit below the sock. No estimate has a source of its own. Because each sport's multiplier is calibrated against its own footwear (below), the absolute footwear values mostly set how many sock steps a sport has before it runs short, not where the band sits.
 
 ## The foot band
 
@@ -63,9 +63,9 @@ The multipliers look unlike the hand multipliers (alpine 0.44 here, 1.45 for han
 
 From a sweep of the five sports at 4, 12 and 20 mph:
 
-- **Running:** thin socks to about 32°F at 12 mph; light to midweight from 25 to 20°F; heavyweight around 15°F; short (winter shoes or covers) from about 10°F at 12 mph.
+- **Running:** thin socks to about 32°F at 12 mph; light to midweight from 25 to 20°F; heavyweight from 15 to 10°F; short (winter shoes or covers) below about 10°F at 12 mph.
 - **Cycling:** thin socks at 40°F and above; light at 36°F and midweight at freezing; short (toe covers or overshoes) from about 25°F at 12 mph.
-- **XC:** thin socks to about 20°F; midweight from 15 to 10°F, heavyweight at 5°F; short (overboots) from about 0°F at 12 mph.
+- **XC:** thin socks to about 20°F; light at 15°F, midweight at 10°F, heavyweight at 5°F; short (overboots) from about 0°F at 12 mph.
 - **Alpine and the touring descent:** thin socks to about 20°F; light at 15°F and midweight at 10°F; short (boot heaters or covers) from about 5°F at 12 mph.
 
 An easier effort or a stronger wind asks for a warmer sock at the same temperature; a harder effort for a lighter one.
