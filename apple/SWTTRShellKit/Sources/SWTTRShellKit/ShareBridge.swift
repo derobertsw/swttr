@@ -8,6 +8,8 @@ public final class SWTTRShareBridge {
     private let anchor: @MainActor () -> UIView?
     private let present: @MainActor (UIViewController) -> Bool
     private var isSharing = false
+    /// Which share is open, so only its first completion answers the page.
+    private var shareID = 0
 
     /// - Parameters:
     ///   - anchor: the view the sheet's popover points at when the app runs
@@ -34,11 +36,18 @@ public final class SWTTRShareBridge {
             popover.sourceRect = CGRect(x: anchor.bounds.midX, y: anchor.bounds.midY, width: 1, height: 1)
             popover.permittedArrowDirections = []
         }
-        sheet.completionWithItemsHandler = { [weak self] _, completed, _, error in
+        shareID += 1
+        let id = shareID
+        // Holding self here makes no cycle: the bridge doesn't keep the sheet.
+        sheet.completionWithItemsHandler = { _, completed, _, error in
             // Closing the sheet without choosing anything is a cancel, not a failure.
             let outcome: SWTTRShareOutcome = completed ? .shared : error == nil ? .cancelled : .failed
             Task { @MainActor in
-                self?.isSharing = false
+                // UIKit can call this more than once for one sheet (an activity
+                // cancelled back to the sheet, then the sheet closed), but
+                // WebKit raises if a script reply handler is called twice.
+                guard self.isSharing, self.shareID == id else { return }
+                self.isSharing = false
                 completion(outcome)
             }
         }
