@@ -124,13 +124,17 @@ function SavedBriefs() {
 
   // Removing the copy shown replaces its view with "Not saved on this
   // device", which says what happened: focus moves there once it renders.
-  const focusMissing = useRef(false);
-  const removed = useCallback((message: string) => { focusMissing.current = true; setNotice(message); }, []);
+  // Each removal is a new request, used once, and only for the trip removed.
+  const [focusRequest, setFocusRequest] = useState<{ trip: string } | null>(null);
+  const handledFocus = useRef<{ trip: string } | null>(null);
+  const removed = useCallback((trip: string, message: string) => { setNotice(message); setFocusRequest({ trip }); }, []);
   useEffect(() => {
-    if (!focusMissing.current || !ready || shown) return;
-    focusMissing.current = false;
+    if (!focusRequest || handledFocus.current === focusRequest) return;
+    if (focusRequest.trip !== tripId) { handledFocus.current = focusRequest; return; }
+    if (!ready || shown) return;
+    handledFocus.current = focusRequest;
     document.getElementById(MISSING_HEADING)?.focus();
-  }, [ready, shown]);
+  }, [focusRequest, tripId, ready, shown]);
 
   if (!ready) return <p role="status" className="text-base text-muted-foreground">Opening saved trips…</p>;
 
@@ -218,7 +222,7 @@ function useRemoveWhenGone(saved: SavedBrief, gone: boolean, onChanged: () => Pr
 }
 
 function SavedBriefDetail({ saved, canCheck, signedOut, onChanged, onRemoved }: {
-  saved: SavedBrief; canCheck: boolean; signedOut: boolean; onChanged: () => Promise<void>; onRemoved: (message: string) => void;
+  saved: SavedBrief; canCheck: boolean; signedOut: boolean; onChanged: () => Promise<void>; onRemoved: (trip: string, message: string) => void;
 }) {
   const online = useOnline();
   const { check, recheck } = useBriefCheck(saved, canCheck);
@@ -251,7 +255,7 @@ function SavedBriefDetail({ saved, canCheck, signedOut, onChanged, onRemoved }: 
     setWorking("remove"); setError(null);
     try {
       await removeSavedBrief(saved.trip_id);
-      onRemoved(`Removed ${saved.brief.trip.name} from this device. The trip online hasn't changed.`);
+      onRemoved(saved.trip_id, `Removed ${saved.brief.trip.name} from this device. The trip online hasn't changed.`);
       await onChanged();
     } catch (err) {
       setError(`Couldn't remove the saved copy: ${errorMessage(err)}`);
