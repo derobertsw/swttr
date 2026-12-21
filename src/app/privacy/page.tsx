@@ -121,7 +121,8 @@ export default function PrivacyPage() {
             <li><strong>Google Forms</strong> hosts feedback and support messages you choose to submit.</li>
             <li>
               <strong>PostHog</strong> receives anonymous page-view analytics from the SWTTR website so we
-              can see which pages are used: the page address without its search parameters, a random
+              can see which pages are used: the page address, with search parameters and campaign tags
+              removed and trip IDs, trip dates and invitation links replaced by placeholders, a random
               analytics ID, time on page, browser and device type, the referring site, and the IP address
               of the request, which PostHog can use to estimate a rough location. We do not send your name,
               email, Clerk user ID, or what you type or save. Analytics is off in the iPhone and Mac apps,
@@ -142,7 +143,8 @@ export default function PrivacyPage() {
             Clerk uses cookies and session storage to keep you signed in. SWTTR uses local storage for
             preferences, including optional body measurements, and session storage for your outing draft.
             On the website, PostHog keeps a random analytics ID in local storage so returning visits can be
-            counted; it does not set cookies.
+            counted. It does not set cookies: if local storage is unavailable, the ID lasts only for that
+            visit.
             The native apps also keep web session data so sign-in can survive reopening the app. Clearing
             website or app data removes local copies and may sign you out; it does not delete data saved
             to your account. Signing out alone does not erase every local preference or draft.

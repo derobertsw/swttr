@@ -25,14 +25,33 @@ export const ANALYTICS_CONFIG = {
   disable_external_dependency_loading: true,
   disable_capture_url_hashes: true,
   persistence: "localStorage",
+  save_campaign_params: false,
   person_profiles: "never",
   respect_dnt: true,
 } satisfies Partial<PostHogConfig>;
 
-/** Invite links carry a bearer token in the path; it must never leave the app. */
+const STATIC_TRIP_ROUTES = new Set(["invite", "new", "saved"]);
+
+/**
+ * Report trip pages by route, never by trip: an ID or saved date would tie
+ * visits to someone's itinerary, and invite links carry a bearer token.
+ */
 export function redactPath(path: string): string {
-  return path.replace(/^\/trips\/invite\/[^/]+/, "/trips/invite/[token]");
+  const parts = path.split("/");
+  if (parts[1] !== "trips" || !parts[2]) return path;
+  if (parts[2] === "invite") {
+    if (parts[3]) parts[3] = "[token]";
+  } else if (!STATIC_TRIP_ROUTES.has(parts[2])) {
+    parts[2] = "[id]";
+    if (parts[3] === "days" && parts[4]) parts[4] = "[date]";
+  }
+  return parts.join("/");
 }
+
+// Campaign tags are copied out of the URL into their own properties, so URL
+// stripping alone doesn't remove them. Mirrors posthog-js's campaign list.
+const CAMPAIGN_KEY =
+  /^(\$initial_)?(utm_\w+|gad_source|mc_cid|gclid|gclsrc|dclid|gbraid|wbraid|fbclid|msclkid|twclid|li_fat_id|igshid|ttclid|rdt_cid|epik|qclid|sccid|oppref|bfcid|irclid|_kx)$/i;
 
 /** Keep only origin and path: query strings can carry weather coordinates. */
 export function stripUrlDetails(value: string): string {
@@ -49,7 +68,8 @@ export function stripUrlDetails(value: string): string {
 function scrubProperties(properties: Record<string, unknown> | undefined) {
   if (!properties) return;
   for (const [key, value] of Object.entries(properties)) {
-    if (typeof value === "string") properties[key] = stripUrlDetails(value);
+    if (CAMPAIGN_KEY.test(key)) delete properties[key];
+    else if (typeof value === "string") properties[key] = stripUrlDetails(value);
   }
 }
 
@@ -66,6 +86,18 @@ export function isAnalyticsAllowed(userAgent: string, isNativePlatform: boolean)
   return !isNativePlatform && detectNativeShell(userAgent) === null;
 }
 
+/** Without local storage PostHog falls back to cookies, which the privacy policy rules out. */
+function hasLocalStorage(): boolean {
+  try {
+    const probe = "__swttr_analytics_probe__";
+    window.localStorage.setItem(probe, probe);
+    window.localStorage.removeItem(probe);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function initAnalytics(): Promise<boolean> {
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   const host = process.env.NEXT_PUBLIC_POSTHOG_HOST;
@@ -73,6 +105,11 @@ export async function initAnalytics(): Promise<boolean> {
   if (!isAnalyticsAllowed(navigator.userAgent, Capacitor.isNativePlatform())) return false;
 
   const { default: posthog } = await import("posthog-js");
-  posthog.init(key, { ...ANALYTICS_CONFIG, api_host: host, before_send: scrubEvent });
+  posthog.init(key, {
+    ...ANALYTICS_CONFIG,
+    persistence: hasLocalStorage() ? ANALYTICS_CONFIG.persistence : "memory",
+    api_host: host,
+    before_send: scrubEvent,
+  });
   return true;
 }

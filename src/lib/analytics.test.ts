@@ -20,9 +20,7 @@ import {
 describe("stripUrlDetails", () => {
   it("drops search parameters and hashes from URLs", () => {
     expect(stripUrlDetails("https://swttr.app/?lat=44.27&lon=-71.3#results")).toBe("https://swttr.app/");
-    expect(stripUrlDetails("https://swttr.app/trips/abc/days/2026-12-20?q=Pinkham")).toBe(
-      "https://swttr.app/trips/abc/days/2026-12-20",
-    );
+    expect(stripUrlDetails("https://swttr.app/wardrobe?item=2#top")).toBe("https://swttr.app/wardrobe");
   });
 
   it("strips paths the same way", () => {
@@ -44,10 +42,23 @@ describe("stripUrlDetails", () => {
 });
 
 describe("redactPath", () => {
-  it("only touches invitation paths", () => {
-    expect(redactPath("/trips/invite/abc")).toBe("/trips/invite/[token]");
-    expect(redactPath("/trips/3f1c/days/2026-12-20")).toBe("/trips/3f1c/days/2026-12-20");
+  it("replaces trip IDs and saved dates with route placeholders", () => {
+    expect(redactPath("/trips/3f1c")).toBe("/trips/[id]");
+    expect(redactPath("/trips/3f1c/manage")).toBe("/trips/[id]/manage");
+    expect(redactPath("/trips/3f1c/days")).toBe("/trips/[id]/days");
+    expect(redactPath("/trips/3f1c/days/2026-12-20")).toBe("/trips/[id]/days/[date]");
+    expect(stripUrlDetails("https://swttr.app/trips/3f1c/days/2026-12-20?q=Pinkham")).toBe(
+      "https://swttr.app/trips/[id]/days/[date]",
+    );
+  });
+
+  it("leaves static routes alone", () => {
+    expect(redactPath("/trips")).toBe("/trips");
+    expect(redactPath("/trips/")).toBe("/trips/");
+    expect(redactPath("/trips/new")).toBe("/trips/new");
+    expect(redactPath("/trips/saved")).toBe("/trips/saved");
     expect(redactPath("/trips/invite")).toBe("/trips/invite");
+    expect(redactPath("/wardrobe")).toBe("/wardrobe");
   });
 });
 
@@ -78,6 +89,22 @@ describe("scrubEvent", () => {
     });
     expect(scrubbed?.$set).toEqual({ $current_url: "https://swttr.app/" });
     expect(scrubbed?.$set_once).toEqual({ $initial_current_url: "https://swttr.app/wardrobe" });
+  });
+
+  it("drops campaign tags, which aren't URLs", () => {
+    const event = {
+      uuid: "1",
+      event: "$pageview",
+      properties: { utm_source: "alice@example.com", gclid: "abc", $pathname: "/" },
+      $set: { utm_campaign: "spring" },
+      $set_once: { $initial_utm_source: "alice@example.com", $initial_fbclid: "x" },
+    } as unknown as CaptureResult;
+
+    const scrubbed = scrubEvent(event);
+
+    expect(scrubbed?.properties).toEqual({ $pathname: "/" });
+    expect(scrubbed?.$set).toEqual({});
+    expect(scrubbed?.$set_once).toEqual({});
   });
 
   it("passes a dropped event through", () => {
@@ -122,9 +149,22 @@ describe("initAnalytics", () => {
       autocapture: false,
       disable_session_recording: true,
       persistence: "localStorage",
+      save_campaign_params: false,
       person_profiles: "never",
       respect_dnt: true,
     });
+  });
+
+  it("keeps the ID in memory when local storage is unavailable, so no cookie is set", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    try {
+      await expect(initAnalytics()).resolves.toBe(true);
+      expect(init.mock.calls[0][1]).toMatchObject({ persistence: "memory" });
+    } finally {
+      setItem.mockRestore();
+    }
   });
 
   it("stays off without a key or host", async () => {

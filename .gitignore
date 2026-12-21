@@ -66,3 +66,12 @@ macos/*.xcodeproj/
 .env
 .env.*
 !.env.example
+
+# Agent skills and rules written by the Stripe CLI. It regenerates them, and
+# their instructions (printing tokens, `git add .`, copying .env to hosts)
+# don't fit this repo's rules, so they stay local.
+.agents/skills/sp-*/
+.agents/skills/stripe-projects-cli/
+.claude/skills/sp-*
+.claude/skills/stripe-projects-cli
+.cursor/rules/stripe-projects-cli.mdc
