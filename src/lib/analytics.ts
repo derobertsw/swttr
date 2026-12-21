@@ -29,12 +29,18 @@ export const ANALYTICS_CONFIG = {
   respect_dnt: true,
 } satisfies Partial<PostHogConfig>;
 
+/** Invite links carry a bearer token in the path; it must never leave the app. */
+export function redactPath(path: string): string {
+  return path.replace(/^\/trips\/invite\/[^/]+/, "/trips/invite/[token]");
+}
+
 /** Keep only origin and path: query strings can carry weather coordinates. */
 export function stripUrlDetails(value: string): string {
+  if (value.startsWith("/")) return redactPath(value.split(/[?#]/)[0]);
   if (!/^https?:\/\//i.test(value)) return value;
   try {
     const url = new URL(value);
-    return `${url.origin}${url.pathname}`;
+    return `${url.origin}${redactPath(url.pathname)}`;
   } catch {
     return value;
   }

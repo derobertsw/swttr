@@ -8,7 +8,14 @@ const { init, isNativePlatform } = vi.hoisted(() => ({
 vi.mock("posthog-js", () => ({ default: { init } }));
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform } }));
 
-import { ANALYTICS_CONFIG, initAnalytics, isAnalyticsAllowed, scrubEvent, stripUrlDetails } from "./analytics";
+import {
+  ANALYTICS_CONFIG,
+  initAnalytics,
+  isAnalyticsAllowed,
+  redactPath,
+  scrubEvent,
+  stripUrlDetails,
+} from "./analytics";
 
 describe("stripUrlDetails", () => {
   it("drops search parameters and hashes from URLs", () => {
@@ -18,9 +25,29 @@ describe("stripUrlDetails", () => {
     );
   });
 
-  it("leaves values that are not URLs alone", () => {
-    expect(stripUrlDetails("/trips?lat=1")).toBe("/trips?lat=1");
+  it("strips paths the same way", () => {
+    expect(stripUrlDetails("/trips?lat=1#map")).toBe("/trips");
+  });
+
+  it("leaves values that are not URLs or paths alone", () => {
     expect(stripUrlDetails("Chrome")).toBe("Chrome");
+    expect(stripUrlDetails("$direct")).toBe("$direct");
+  });
+
+  it("redacts invitation tokens from URLs and paths", () => {
+    expect(stripUrlDetails("https://swttr.app/trips/invite/abc123secret?x=1")).toBe(
+      "https://swttr.app/trips/invite/[token]",
+    );
+    expect(stripUrlDetails("/trips/invite/abc123secret")).toBe("/trips/invite/[token]");
+    expect(stripUrlDetails("/trips/invite/abc123secret/")).toBe("/trips/invite/[token]/");
+  });
+});
+
+describe("redactPath", () => {
+  it("only touches invitation paths", () => {
+    expect(redactPath("/trips/invite/abc")).toBe("/trips/invite/[token]");
+    expect(redactPath("/trips/3f1c/days/2026-12-20")).toBe("/trips/3f1c/days/2026-12-20");
+    expect(redactPath("/trips/invite")).toBe("/trips/invite");
   });
 });
 
@@ -33,6 +60,7 @@ describe("scrubEvent", () => {
         $current_url: "https://swttr.app/?lat=44.27&lon=-71.3",
         $referrer: "https://www.google.com/search?q=what+to+wear",
         $pathname: "/",
+        $prev_pageview_pathname: "/trips/invite/abc123secret",
         $screen_height: 800,
       },
       $set: { $current_url: "https://swttr.app/?lat=1" },
@@ -45,6 +73,7 @@ describe("scrubEvent", () => {
       $current_url: "https://swttr.app/",
       $referrer: "https://www.google.com/search",
       $pathname: "/",
+      $prev_pageview_pathname: "/trips/invite/[token]",
       $screen_height: 800,
     });
     expect(scrubbed?.$set).toEqual({ $current_url: "https://swttr.app/" });
