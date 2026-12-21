@@ -112,12 +112,9 @@ describe("user_outing_feedback in Postgres", () => {
   });
 
   it("keeps what another migration adds to delete_user_data, and can be applied again after one replaces it", async () => {
-    // Like #426's 20261124120000: delete_user_data replaced whole, deleting another table too, without the feedback.
-    await db.exec("CREATE TABLE IF NOT EXISTS public.catalog_item_reports (user_id text NOT NULL)");
-    const original = await readFile("supabase/migrations/20261116150000_delete_user_data.sql", "utf8");
-    const replacement = original.replace("CREATE FUNCTION", "CREATE OR REPLACE FUNCTION").replace("  RETURN v_counts;\nEND;",
-      "  DELETE FROM public.catalog_item_reports WHERE user_id = p_user_id;\n  GET DIAGNOSTICS v_rows = ROW_COUNT;\n"
-      + "  v_counts := v_counts || jsonb_build_object('catalog_item_reports', v_rows);\n\n  RETURN v_counts;\nEND;");
+    // #426's 20261124120000 replaces delete_user_data whole (deleting catalog reports too), without the feedback.
+    const reports = await readFile("supabase/migrations/20261124120000_catalog_item_reports.sql", "utf8");
+    const replacement = reports.slice(reports.indexOf("CREATE OR REPLACE FUNCTION public.delete_user_data"));
     const definition = async () => (await rows<{ def: string }>(db,
       "SELECT pg_get_functiondef('public.delete_user_data(text)'::regprocedure) AS def"))[0].def;
     await db.exec(replacement);
@@ -129,13 +126,9 @@ describe("user_outing_feedback in Postgres", () => {
     const patched = await definition();
     await db.exec(migration);
     expect(await definition()).toBe(patched);
-    await db.query("INSERT INTO catalog_item_reports VALUES ($1)", [DELETED]);
+    await db.query(`INSERT INTO catalog_item_reports (user_id, item_type, item_id, reasons) VALUES ($1, 'garment', gen_random_uuid(), ARRAY['other'])`, [DELETED]);
     expect(await rows(db, "SELECT public.delete_user_data($1) AS counts", [DELETED]))
       .toEqual([{ counts: expect.objectContaining({ catalog_item_reports: 1, user_outing_feedback: 1 }) }]);
-    // Back to this repo's function, for the other tests.
-    await db.exec("DROP TABLE public.catalog_item_reports");
-    await db.exec(original.replace("CREATE FUNCTION", "CREATE OR REPLACE FUNCTION"));
-    await db.exec(migration);
   });
 
   it("is deleted with the account", async () => {
