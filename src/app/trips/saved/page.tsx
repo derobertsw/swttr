@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
@@ -122,13 +122,23 @@ function SavedBriefs() {
   // Only with a connection can Clerk say nobody is signed in.
   const signedOut = isLoaded && !userId && online;
 
+  // Removing the copy shown replaces its view with "Not saved on this
+  // device", which says what happened: focus moves there once it renders.
+  const focusMissing = useRef(false);
+  const removed = useCallback((message: string) => { focusMissing.current = true; setNotice(message); }, []);
+  useEffect(() => {
+    if (!focusMissing.current || !ready || shown) return;
+    focusMissing.current = false;
+    document.getElementById(MISSING_HEADING)?.focus();
+  }, [ready, shown]);
+
   if (!ready) return <p role="status" className="text-base text-muted-foreground">Opening saved trips…</p>;
 
   if (tripId) {
     return <div className="flex w-full min-w-0 flex-col gap-5">
       <BackLink href="/trips/saved">Saved on this device</BackLink>
       {shown ? (
-        <SavedBriefDetail saved={shown} canCheck={canCheck} signedOut={signedOut} onChanged={load} onRemoved={setNotice} />
+        <SavedBriefDetail saved={shown} canCheck={canCheck} signedOut={signedOut} onChanged={load} onRemoved={removed} />
       ) : (
         <div className="flex flex-col gap-2">
           <h1 id={MISSING_HEADING} tabIndex={-1} aria-describedby={MISSING_NOTICE} className="text-title font-semibold text-foreground">Not saved on this device</h1>
@@ -243,8 +253,6 @@ function SavedBriefDetail({ saved, canCheck, signedOut, onChanged, onRemoved }: 
       await removeSavedBrief(saved.trip_id);
       onRemoved(`Removed ${saved.brief.trip.name} from this device. The trip online hasn't changed.`);
       await onChanged();
-      // This view goes with the copy: focus moves to the page that replaces it, which says what happened.
-      setTimeout(() => document.getElementById(MISSING_HEADING)?.focus(), 0);
     } catch (err) {
       setError(`Couldn't remove the saved copy: ${errorMessage(err)}`);
       setWorking(null);
