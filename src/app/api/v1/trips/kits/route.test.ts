@@ -62,6 +62,21 @@ describe("Save an outing's kit to a trip", () => {
     }));
   });
 
+  it("makes a new trip at a resort with the catalog's forecast point (#7)", async () => {
+    rpc.mockResolvedValue({ data: { status: "saved", trip: { ...TRIP, id: NEW_ID }, created: true, kits: [] }, error: null });
+    const resort = {
+      id: "resort:wd-Q14711916", kind: "resort", source: "openskidata", resortId: "wd-Q14711916",
+      name: "Killington Resort", region: "Vermont", country: "United States", latitude: 43.6047, longitude: -72.8187,
+      timeZone: "America/New_York", elevationM: 1262, pointLabel: "Top of K-1 Express Gondola", pointKind: "lift",
+    } as const;
+    const outfit = savedOutfit({ outing: { ...savedOutfit().outing, place: resort } });
+    expect((await save(request({ outfit, target: { new_trip: { id: NEW_ID, name: "Killington trip" } } }))).status).toBe(201);
+    expect(rpc.mock.calls[0][1].p_new_trip.destination).toEqual({
+      name: "Killington Resort, Vermont", latitude: 43.6047, longitude: -72.8187,
+      resort_id: "wd-Q14711916", forecast_elevation_m: 1262, forecast_point_label: "Top of K-1 Express Gondola",
+    });
+  });
+
   it("saves each day of a plan that has layers, and spans a new trip over the whole outing", async () => {
     rpc.mockResolvedValue({ data: { status: "saved", trip: { ...TRIP, id: NEW_ID }, created: true, kits: [] }, error: null });
     const response = await save({ save_id: SAVE_ID, target: { new_trip: { id: NEW_ID, name: "Stowe tour" } }, plan: savedPlan() });

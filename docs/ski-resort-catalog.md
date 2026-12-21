@@ -103,7 +103,7 @@ A picked resort keeps its identity everywhere a place is kept:
 - **Trips:** `trip_stops.resort_id`, `forecast_elevation_m` and `forecast_point_label` (migration `20261124100000_trip_stop_resort_points.sql`). The browser sends only `resort_id`. The API looks it up in the catalog (`withResortPoint` in `src/lib/locations/resort-places.ts`) and saves the catalog's coordinates, elevation and label together, so they can't drift apart; an ID the catalog doesn't know is refused with "Select the resort again". This applies to trip creation (`create_trip_draft`), adding a stop, editing a stop's place, and a day's place (`edit_trip_itinerary` `set_day_place`). Moving a stop to a general place clears its resort fields; a database check enforces that a general place has none and a resort always has a label. A stop already at a place is reused only when it's the same resort (or both are general places).
 - Equality compares coordinates **and** the resort point (`isSameLocation`), so a point change counts as a new place even at the same coordinates.
 
-**Not yet carried:** a new trip made from Gear up's **Save to trip** (`save_trip_kits`) saves a resort destination as a general place at the resort's forecast point, without its resort fields. Fixing it means redefining `save_trip_kits`, which is left for a follow-up.
+**Save to trip** into a new trip carries a resort too: the kits route fills the destination's point with `withResortPoint`, and `save_trip_kits` passes it to `create_trip_draft` unchanged. A resort the catalog no longer has is saved as a general place rather than failing the save.
 
 ## Re-importing
 
