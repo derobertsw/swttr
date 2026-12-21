@@ -41,6 +41,8 @@ export default function PrivacyPage() {
             <li>
               <strong>Wardrobe.</strong> We store the gear you add, custom item details, and your choices
               about which items to use, so we can recommend layers from your wardrobe and build packing lists.
+              If you report a problem with a catalog item, we store the report with your account, including
+              any note and link you add, so we can check and correct the catalog.
             </li>
             <li>
               <strong>Trips and crew.</strong> We store trip names, dates, destinations, lodging and access
@@ -49,6 +51,14 @@ export default function PrivacyPage() {
               planning and coordination. Shared trip details, crew names, saved outfits, and shared gear
               are visible to other people with access to that trip. Invite links let recipients view an
               invitation and join; share them only with people you intend to invite.
+            </li>
+            <li>
+              <strong>Outing feedback.</strong> If you tell us how an outing&apos;s layers felt, we store your
+              answer and any details you add, such as what you actually wore, with the activity, effort,
+              conditions, the suggested outfit, your temperature sensitivity, and your height and weight
+              rounded to a range. We keep the region and country, not the place&apos;s name or coordinates.
+              We use it to review and improve recommendations. It is not shown to other people, and it
+              doesn&apos;t change your settings.
             </li>
             <li>
               <strong>Support.</strong> If you use our feedback form, we receive the message and any
