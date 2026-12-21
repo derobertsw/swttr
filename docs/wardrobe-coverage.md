@@ -35,9 +35,13 @@ Being a little cold is a gap, being a little warm isn't: a layer can come off bu
 
 Gaps are grouped by activity, reason, phase, weather and the first missing item, then put in plain language, for example "No outfit for alpine skiing at 15°F and below: arms and legs too cold". The section shows the three largest.
 
+## What any wardrobe can reach
+
+The grid is also run on the whole catalog worn as one wardrobe, cached for every user. Some scenarios no gear covers yet (on the live catalog in November 2026, 21 of 34 were covered, the rest mostly very cold alpine and backcountry skiing, #116), so no wardrobe reaches 100%. The response gives that best as `catalog_covered_count` and marks each gap the catalog doesn't close either as `beyond_catalog`. The section leaves those out of the biggest gaps, so they don't read as something to buy, and says what the best is. If the catalog can't be evaluated, the count is null, every gap is listed, and the result isn't cached.
+
 ## Speed
 
-The scenarios run in-process on one load of the wardrobe. On the live catalog (2026-11-23), a 29-item wardrobe took 10–40 ms to evaluate and the whole 191-item catalog about 0.9 s; loading the wardrobe is a few database reads. Results are cached in memory for 10 minutes per user and wardrobe contents (the included items), so reopening Wardrobe doesn't run the grid again, and any add, removal or exclusion runs it fresh.
+The scenarios run in-process on one load of the wardrobe. On the live catalog (2026-11-23), a 29-item wardrobe took 10–40 ms to evaluate and the whole 191-item catalog about 0.9 s; loading the wardrobe is a few database reads. Results are cached in memory for 10 minutes per user and wardrobe contents (the included items), so reopening Wardrobe doesn't run the grid again, and any add, removal or exclusion runs it fresh. The catalog's run (about as long as the whole-catalog figure above, plus one catalog read) is cached for 10 minutes too, shared by every user on the instance, so it only slows the first request on each instance in that window.
 
 ## Not in this version
 

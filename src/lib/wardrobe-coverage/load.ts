@@ -2,10 +2,11 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { loadGearPool } from '@/lib/recommendations/gear-pool';
-import { fetchUserHandwear, fetchUserHeadwear } from '@/lib/recommendations/database';
+import { fetchGarmentsWithDetails, fetchUserHandwear, fetchUserHeadwear } from '@/lib/recommendations/database';
+import { hasUsableThermalData } from '@/lib/recommendations/garment-semantics';
 import type { RecommendationRequest } from '@/lib/recommendations/request';
 import type { WardrobeCoverage } from '@/types/wardrobe-coverage';
-import { evaluateCoverage, type WardrobeGear } from './evaluate';
+import { evaluateCoverage, withCatalogReference, type WardrobeGear } from './evaluate';
 import { GRID_VERSION } from './grid';
 
 /** Catalog edits are rare; this bounds how long one can go unseen. */
@@ -14,6 +15,8 @@ const MAX_ENTRIES = 200;
 
 type Result = Omit<WardrobeCoverage, 'cached'>;
 const cache = new Map<string, { expires: number; result: Promise<Result> }>();
+/** The scenarios the whole catalog covers, shared by every user. */
+let catalogReference: { expires: number; covered: Promise<Set<string> | null> } | null = null;
 
 type Supabase = RecommendationRequest['supabase'];
 
@@ -44,8 +47,39 @@ async function loadWardrobe(supabase: Supabase, userId: string): Promise<Wardrob
   return { garments: [], handwear, headwear };
 }
 
+/** Every catalog item with usable thermal data, worn as one wardrobe. */
+async function loadCatalog(supabase: Supabase): Promise<WardrobeGear> {
+  const [{ data, error }, handwear, headwear] = await Promise.all([
+    fetchGarmentsWithDetails(supabase),
+    fetchUserHandwear(supabase, null),
+    fetchUserHeadwear(supabase, null),
+  ]);
+  if (error) throw error;
+  return { garments: (data ?? []).filter((garment) => hasUsableThermalData(garment)), handwear, headwear };
+}
+
+/**
+ * The scenario ids the whole catalog covers, or null when it couldn't be
+ * worked out. Some cold scenarios no gear covers yet (#116), and the
+ * wardrobe's gaps there shouldn't read as something to buy.
+ */
+function catalogCoverage(supabase: Supabase, userId: string): Promise<Set<string> | null> {
+  const now = Date.now();
+  if (catalogReference && catalogReference.expires > now) return catalogReference.covered;
+  const covered: Promise<Set<string> | null> = loadCatalog(supabase)
+    .then((gear) => new Set(evaluateCoverage(gear, { supabase, userId }).scenarios.filter((s) => s.covered).map((s) => s.id)))
+    .catch((error) => {
+      console.error('Failed to evaluate the catalog for wardrobe coverage:', error);
+      if (catalogReference?.covered === covered) catalogReference = null;
+      return null;
+    });
+  catalogReference = { expires: now + TTL_MS, covered };
+  return covered;
+}
+
 async function compute(supabase: Supabase, userId: string): Promise<Result> {
-  return evaluateCoverage(await loadWardrobe(supabase, userId), { supabase, userId });
+  const [gear, catalogCovered] = await Promise.all([loadWardrobe(supabase, userId), catalogCoverage(supabase, userId)]);
+  return withCatalogReference(evaluateCoverage(gear, { supabase, userId }), catalogCovered);
 }
 
 /**
@@ -67,7 +101,10 @@ export async function getWardrobeCoverage(supabase: Supabase, userId: string): P
   cache.set(key, { expires: now + TTL_MS, result });
   if (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value!);
   try {
-    return { ...(await result), cached: false };
+    const computed = await result;
+    // Without the catalog's reference, try again next time.
+    if (computed.catalog_covered_count === null && cache.get(key)?.result === result) cache.delete(key);
+    return { ...computed, cached: false };
   } catch (error) {
     if (cache.get(key)?.result === result) cache.delete(key);
     throw error;
@@ -77,4 +114,5 @@ export async function getWardrobeCoverage(supabase: Supabase, userId: string): P
 /** Tests only. */
 export function clearWardrobeCoverageCache() {
   cache.clear();
+  catalogReference = null;
 }

@@ -35,7 +35,8 @@ async function get(): Promise<{ status: number; body: WardrobeCoverage }> {
   return { status: response.status, body: await response.json() };
 }
 
-describe("GET /api/wardrobe/coverage", () => {
+// Each first request also evaluates the whole catalog, which takes a while under load.
+describe("GET /api/wardrobe/coverage", { timeout: 30_000 }, () => {
   it("requires sign-in", async () => {
     state.userId = null;
     const { status } = await get();
@@ -51,6 +52,9 @@ describe("GET /api/wardrobe/coverage", () => {
     expect(keys).not.toContain(`garment:${catalog.garments[20].id}`);
     expect(keys).not.toContain(`garment:${catalog.garments[30].id}`);
     expect(keys).toContain(`handwear:${catalog.handwear[0].id}`);
+    // Compared with the whole catalog worn as one wardrobe.
+    expect(body.catalog_covered_count).toBeGreaterThan(body.covered_count);
+    expect(body.gaps.every((gap) => typeof gap.beyond_catalog === "boolean")).toBe(true);
   });
 
   it("serves the same contents from the cache, and recomputes when they change", async () => {

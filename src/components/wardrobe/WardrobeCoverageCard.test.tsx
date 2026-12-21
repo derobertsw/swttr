@@ -26,6 +26,7 @@ const coverage: WardrobeCoverage = {
   ],
   idle_items: [],
   scenarios: [],
+  catalog_covered_count: 34,
   evaluation_ms: 120,
   cached: false,
 };
@@ -53,6 +54,35 @@ describe("WardrobeCoverageCard", () => {
     expect(screen.getByText("11 conditions")).toBeInTheDocument();
     expect(screen.getByText("1 condition")).toBeInTheDocument();
     expect(section).toHaveTextContent("Your gear across 5 activities from 70°F to −5°F.");
+  });
+
+  it("keeps gaps no gear in the app closes out of the wardrobe's gaps, and says what's reachable", async () => {
+    const limited: WardrobeCoverage = {
+      ...coverage,
+      catalog_covered_count: 21,
+      gaps: coverage.gaps.map((gap) => ({ ...gap, beyond_catalog: gap.activity === "alpine_skiing" || gap.activity === "xc_skiing" })),
+    };
+    vi.stubGlobal("fetch", fakeApi({ "GET /api/wardrobe/coverage": reply(200, limited) }));
+    render(<WardrobeCoverageCard contentsKey="a" />);
+
+    expect(await screen.findByText("Biking at any temperature: no bike helmet")).toBeInTheDocument();
+    expect(screen.getByText("No outfit for running at 70°F: torso too warm")).toBeInTheDocument();
+    expect(screen.queryByText("No outfit for alpine skiing at -5°F: legs too cold")).not.toBeInTheDocument();
+    expect(screen.queryByText(/more gap/)).not.toBeInTheDocument();
+    expect(screen.getByText(/the best any wardrobe can reach today is 21 of 34\. Those conditions aren't listed as your gaps\./)).toBeInTheDocument();
+  });
+
+  it("says there's nothing left to fill when every remaining gap is beyond the catalog", async () => {
+    const limited: WardrobeCoverage = {
+      ...coverage,
+      catalog_covered_count: 30,
+      gaps: coverage.gaps.map((gap) => ({ ...gap, beyond_catalog: true })),
+    };
+    vi.stubGlobal("fetch", fakeApi({ "GET /api/wardrobe/coverage": reply(200, limited) }));
+    render(<WardrobeCoverageCard contentsKey="a" />);
+
+    expect(await screen.findByText(/No gaps you can fill/)).toBeInTheDocument();
+    expect(screen.queryByText("Biggest gaps")).not.toBeInTheDocument();
   });
 
   it("shows nothing when signed out", async () => {

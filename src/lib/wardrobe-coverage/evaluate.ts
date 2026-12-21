@@ -218,6 +218,9 @@ function weatherPhrase(weather: CoverageWeather | undefined, temps: number[]): s
   return '';
 }
 
+/** A grid's coverage before it's compared with the catalog's. */
+type GridCoverage = Omit<WardrobeCoverage, 'cached' | 'catalog_covered_count'>;
+
 interface Judged { result: CoverageScenarioResult; verdict: Verdict }
 
 /** What fell short in every scenario of a group, else the most common. */
@@ -290,7 +293,7 @@ export function evaluateCoverage(
   gear: WardrobeGear,
   base: Pick<RecommendationRequest, 'supabase' | 'userId'>,
   grid: CoverageScenario[] = COVERAGE_GRID,
-): Omit<WardrobeCoverage, 'cached'> {
+): GridCoverage {
   const started = performance.now();
   const names = new Map<string, string>([
     ...gear.garments.map((row) => [`garment:${row.id}`, itemName(row)] as const),
@@ -364,5 +367,22 @@ export function evaluateCoverage(
     idle_items: items.filter((item) => item.covered_scenarios === 0),
     scenarios,
     evaluation_ms: Math.round(performance.now() - started),
+  };
+}
+
+/**
+ * Compares the wardrobe with the whole catalog worn as one wardrobe
+ * (`catalogCovered`: the scenario ids it covers, null when unknown), so gaps
+ * no gear in the app closes yet aren't presented as the wardrobe's.
+ */
+export function withCatalogReference(
+  coverage: GridCoverage,
+  catalogCovered: ReadonlySet<string> | null,
+): Omit<WardrobeCoverage, 'cached'> {
+  if (!catalogCovered) return { ...coverage, catalog_covered_count: null };
+  return {
+    ...coverage,
+    catalog_covered_count: coverage.scenarios.filter((s) => catalogCovered.has(s.id)).length,
+    gaps: coverage.gaps.map((gap) => ({ ...gap, beyond_catalog: gap.scenario_ids.every((id) => !catalogCovered.has(id)) })),
   };
 }

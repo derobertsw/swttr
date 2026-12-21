@@ -104,8 +104,12 @@ export function WardrobeCoverageCard({ contentsKey }: { contentsKey: string }) {
 
 function CoverageDetails({ coverage }: { coverage: WardrobeCoverage }) {
   const { efficiency } = coverage;
-  const gaps = coverage.gaps.slice(0, SHOWN_GAPS);
-  const moreGaps = coverage.gaps.length - gaps.length;
+  // Gaps no gear in the app closes yet aren't the wardrobe's to fill.
+  const fillable = coverage.gaps.filter((gap) => !gap.beyond_catalog);
+  const gaps = fillable.slice(0, SHOWN_GAPS);
+  const moreGaps = fillable.length - gaps.length;
+  const beyondCatalog = coverage.gaps.some((gap) => gap.beyond_catalog);
+  const catalogBest = coverage.catalog_covered_count;
   const workhorses = coverage.workhorses.slice(0, SHOWN_WORKHORSES);
 
   return (
@@ -142,7 +146,19 @@ function CoverageDetails({ coverage }: { coverage: WardrobeCoverage }) {
           )}
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">No gaps: every condition has an outfit.</p>
+        <p className="text-sm text-muted-foreground">
+          {beyondCatalog
+            ? "No gaps you can fill: your gear covers every condition the app can dress for today."
+            : "No gaps: every condition has an outfit."}
+        </p>
+      )}
+
+      {catalogBest !== null && catalogBest < coverage.scenario_count && (
+        <p className="text-sm text-muted-foreground">
+          No gear in the app covers every condition yet: the best any wardrobe can reach today is {catalogBest} of{" "}
+          {coverage.scenario_count}.
+          {beyondCatalog && " Those conditions aren't listed as your gaps."}
+        </p>
       )}
 
       {workhorses.length > 0 && (

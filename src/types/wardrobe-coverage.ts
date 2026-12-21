@@ -42,6 +42,9 @@ export interface CoverageGap {
   /** Plain language, e.g. "No outfit for alpine skiing at -5°F: legs too cold". */
   message: string;
   scenario_ids: string[];
+  /** True when the whole catalog, worn as one wardrobe, covers none of these
+   * scenarios either: no gear in the app closes this gap yet. */
+  beyond_catalog?: boolean;
 }
 
 export interface CoverageItem {
@@ -78,6 +81,9 @@ export interface WardrobeCoverage {
   /** Modeled items no covered scenario wears. */
   idle_items: CoverageItem[];
   scenarios: CoverageScenarioResult[];
+  /** Scenarios the whole catalog covers as one wardrobe: the best any
+   * wardrobe scores today. Null when it couldn't be worked out. */
+  catalog_covered_count: number | null;
   /** Time the grid took to evaluate, excluding loading the wardrobe. */
   evaluation_ms: number;
   /** True when served from the cache for these wardrobe contents. */

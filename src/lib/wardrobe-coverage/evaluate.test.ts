@@ -11,7 +11,7 @@ import { POST as xc } from '@/app/api/v1/recommendations/xc/route';
 import type { GarmentRow, HandwearRow, HeadwearRow } from '@/lib/recommendations/types';
 import type { BiophysicsRecommendation, PhaseEvaluation } from '@/types/biophysics';
 import type { CoverageActivity } from '@/types/wardrobe-coverage';
-import { evaluateCoverage, itemsWorn, judgeScenario } from './evaluate';
+import { evaluateCoverage, itemsWorn, judgeScenario, withCatalogReference } from './evaluate';
 import { COVERAGE_GRID } from './grid';
 
 const USER = 'user_coverage';
@@ -128,11 +128,24 @@ describe('evaluateCoverage', () => {
       .toEqual([['Biking at any temperature: no bike helmet', 8]]);
   });
 
+  it("marks the gaps the whole catalog doesn't cover either", () => {
+    const wardrobe = evaluateCoverage(sample, base());
+    const catalogCovered = new Set(evaluateCoverage({ garments, handwear, headwear }, base()).scenarios.filter((s) => s.covered).map((s) => s.id));
+    const compared = withCatalogReference(wardrobe, catalogCovered);
+    expect(compared.catalog_covered_count).toBe(catalogCovered.size);
+    for (const gap of compared.gaps) {
+      expect(gap.beyond_catalog).toBe(gap.scenario_ids.every((id) => !catalogCovered.has(id)));
+    }
+    // The fixture catalog has no bike helmet, so no wardrobe closes that gap.
+    expect(compared.gaps.find((gap) => gap.message === 'Biking at any temperature: no bike helmet')?.beyond_catalog).toBe(true);
+    expect(withCatalogReference(wardrobe, null)).toEqual({ ...wardrobe, catalog_covered_count: null });
+  }, 30_000);
+
   it('evaluates the full catalog as a wardrobe in well under a second', () => {
     const coverage = evaluateCoverage({ garments, handwear, headwear }, base());
     expect(coverage.scenario_count).toBe(34);
     expect(coverage.evaluation_ms).toBeLessThan(5000);
-  });
+  }, 30_000);
 });
 
 describe('judgeScenario', () => {
