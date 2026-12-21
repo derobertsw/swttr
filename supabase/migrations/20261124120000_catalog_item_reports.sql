@@ -10,7 +10,10 @@
 -- It needs 20261116150000_delete_user_data (in prod since 2026-11-16; prod's
 -- function body matched that file byte for byte on 2026-11-23). It replaces
 -- delete_user_data with the same body plus the new table, so a later
--- migration that replaces it again has to start from this one.
+-- migration that replaces it again has to start from this one. A migration
+-- that patches delete_user_data in place (20261124130000_user_outing_feedback,
+-- #428) belongs after this one: if it's already applied, run it again after
+-- this, or its deletion is lost.
 
 CREATE TABLE public.catalog_item_reports (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
