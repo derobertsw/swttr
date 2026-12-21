@@ -4,6 +4,7 @@ import { tripActivityFromRecommendationKey } from "@/lib/trip-activities";
 import { destinationToday, kitChanges, kitsToSave, parseSaveKitRequest, tripDestination, tripEffort } from "@/lib/trip-saved-kits";
 import { isTripDayOuting, tripDayChanges, tripDayPlannedFor } from "@/lib/trip-day-outing";
 import { assertCanAccessTrip, classifyTripStatus, loadTripFull, TripAccessUnavailable } from "@/lib/trips";
+import { withResortPoint } from "@/lib/locations/resort-places";
 import type { SaveKitConflict, SaveKitResponse } from "@/types/savedKit";
 
 /** Generous for a seven-day plan or one outfit with two phases; anything bigger isn't one. */
@@ -69,13 +70,17 @@ export async function POST(request: NextRequest) {
   const activity = tripActivityFromRecommendationKey(outing.activity);
   const effort = tripEffort(outing.exertion);
   const days = planned.kits.map(({ date, kit }) => ({ date, effort, activity, outfit: kit }));
+  // A resort keeps its catalog point, elevation and label on the new trip's stop (#7);
+  // one the catalog no longer has is saved as a general place.
+  const place = tripDestination(outing.place);
+  const destination = (outing.place.kind === "resort" && withResortPoint({ ...place, resort_id: outing.place.resortId })) || place;
   const newTrip = input.newTripName === undefined ? null : {
     name: input.newTripName,
     start_date: planned.startDate,
     end_date: planned.endDate,
     // Today where the trip is, not on the server's clock.
     status: classifyTripStatus(planned.startDate, planned.endDate, destinationToday(source)),
-    destination: tripDestination(outing.place),
+    destination,
     activity,
   };
 
