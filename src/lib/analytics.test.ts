@@ -107,6 +107,16 @@ describe("scrubEvent", () => {
     expect(scrubbed?.$set_once).toEqual({});
   });
 
+  it("drops the search term PostHog reads from a search engine referrer", () => {
+    const event = {
+      uuid: "1",
+      event: "$pageview",
+      properties: { ph_keyword: "ski touring rogers pass", $search_engine: "google", $pathname: "/" },
+    } as unknown as CaptureResult;
+
+    expect(scrubEvent(event)?.properties).toEqual({ $search_engine: "google", $pathname: "/" });
+  });
+
   it("passes a dropped event through", () => {
     expect(scrubEvent(null)).toBeNull();
   });
@@ -174,6 +184,18 @@ describe("initAnalytics", () => {
       expect(init.mock.calls[0][1]).toMatchObject({ persistence: "memory" });
     } finally {
       getItem.mockRestore();
+    }
+  });
+
+  it("keeps the ID in memory when session storage is blocked", async () => {
+    const realSession = window.sessionStorage;
+    const blocked = { ...realSession, setItem: () => { throw new Error("blocked"); } } as unknown as Storage;
+    Object.defineProperty(window, "sessionStorage", { configurable: true, get: () => blocked });
+    try {
+      await expect(initAnalytics()).resolves.toBe(true);
+      expect(init.mock.calls[0][1]).toMatchObject({ persistence: "memory" });
+    } finally {
+      Object.defineProperty(window, "sessionStorage", { configurable: true, get: () => realSession });
     }
   });
 

@@ -50,8 +50,9 @@ export function redactPath(path: string): string {
 
 // Campaign tags are copied out of the URL into their own properties, so URL
 // stripping alone doesn't remove them. Mirrors posthog-js's campaign list.
+// Campaign tags, plus ph_keyword: the search term PostHog reads from a search engine referrer.
 const CAMPAIGN_KEY =
-  /^(\$initial_)?(utm_\w+|gad_source|mc_cid|gclid|gclsrc|dclid|gbraid|wbraid|fbclid|msclkid|twclid|li_fat_id|igshid|ttclid|rdt_cid|epik|qclid|sccid|oppref|bfcid|irclid|_kx)$/i;
+  /^(\$initial_)?(ph_keyword|utm_\w+|gad_source|mc_cid|gclid|gclsrc|dclid|gbraid|wbraid|fbclid|msclkid|twclid|li_fat_id|igshid|ttclid|rdt_cid|epik|qclid|sccid|oppref|bfcid|irclid|_kx)$/i;
 
 /** Keep only origin and path: query strings can carry weather coordinates. */
 export function stripUrlDetails(value: string): string {
@@ -87,17 +88,26 @@ export function isAnalyticsAllowed(userAgent: string, isNativePlatform: boolean)
 }
 
 /** Without local storage PostHog falls back to cookies, which the privacy policy rules out. */
-function hasLocalStorage(): boolean {
+function storageWorks(storage: () => Storage): boolean {
   try {
     const probe = "__swttr_analytics_probe__";
     // Same check PostHog makes: a write that can't be read back counts as unavailable.
-    window.localStorage.setItem(probe, probe);
-    const readable = window.localStorage.getItem(probe) === probe;
-    window.localStorage.removeItem(probe);
+    storage().setItem(probe, probe);
+    const readable = storage().getItem(probe) === probe;
+    storage().removeItem(probe);
     return readable;
   } catch {
     return false;
   }
+}
+
+/**
+ * PostHog falls back to cookies if local storage fails, and keeps session data in a
+ * second store that falls back to cookies if session storage fails. Memory mode uses
+ * one in-memory store for both.
+ */
+function storageAvailable(): boolean {
+  return storageWorks(() => window.localStorage) && storageWorks(() => window.sessionStorage);
 }
 
 export async function initAnalytics(): Promise<boolean> {
@@ -109,7 +119,7 @@ export async function initAnalytics(): Promise<boolean> {
   const { default: posthog } = await import("posthog-js");
   posthog.init(key, {
     ...ANALYTICS_CONFIG,
-    persistence: hasLocalStorage() ? ANALYTICS_CONFIG.persistence : "memory",
+    persistence: storageAvailable() ? ANALYTICS_CONFIG.persistence : "memory",
     api_host: host,
     before_send: scrubEvent,
   });
