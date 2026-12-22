@@ -66,11 +66,24 @@ export function stripUrlDetails(value: string): string {
   }
 }
 
+// $referrer and $initial_referrer: the privacy page promises the referring site, not the page.
+const REFERRER_KEY = /referrer$/i;
+
+function referringSite(value: string): string {
+  if (!/^https?:\/\//i.test(value)) return value;
+  try {
+    return new URL(value).origin;
+  } catch {
+    return value;
+  }
+}
+
 function scrubProperties(properties: Record<string, unknown> | undefined) {
   if (!properties) return;
   for (const [key, value] of Object.entries(properties)) {
     if (CAMPAIGN_KEY.test(key)) delete properties[key];
-    else if (typeof value === "string") properties[key] = stripUrlDetails(value);
+    else if (typeof value === "string")
+      properties[key] = REFERRER_KEY.test(key) ? referringSite(value) : stripUrlDetails(value);
   }
 }
 

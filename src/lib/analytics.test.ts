@@ -82,7 +82,7 @@ describe("scrubEvent", () => {
 
     expect(scrubbed?.properties).toEqual({
       $current_url: "https://swttr.app/",
-      $referrer: "https://www.google.com/search",
+      $referrer: "https://www.google.com",
       $pathname: "/",
       $prev_pageview_pathname: "/trips/invite/[token]",
       $screen_height: 800,
@@ -105,6 +105,25 @@ describe("scrubEvent", () => {
     expect(scrubbed?.properties).toEqual({ $pathname: "/" });
     expect(scrubbed?.$set).toEqual({});
     expect(scrubbed?.$set_once).toEqual({});
+  });
+
+  it("keeps only the referring site, not the page", () => {
+    const event = {
+      uuid: "1",
+      event: "$pageview",
+      properties: { $referrer: "https://forum.example/users/alice/posts/42", $referring_domain: "forum.example" },
+      $set_once: { $initial_referrer: "https://forum.example/users/alice", $initial_referring_domain: "forum.example" },
+    } as unknown as CaptureResult;
+    const direct = { uuid: "2", event: "$pageview", properties: { $referrer: "$direct" } } as unknown as CaptureResult;
+
+    const scrubbed = scrubEvent(event);
+
+    expect(scrubbed?.properties).toEqual({ $referrer: "https://forum.example", $referring_domain: "forum.example" });
+    expect(scrubbed?.$set_once).toEqual({
+      $initial_referrer: "https://forum.example",
+      $initial_referring_domain: "forum.example",
+    });
+    expect(scrubEvent(direct)?.properties).toEqual({ $referrer: "$direct" });
   });
 
   it("drops the search term PostHog reads from a search engine referrer", () => {
