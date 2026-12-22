@@ -75,3 +75,7 @@ macos/*.xcodeproj/
 .claude/skills/sp-*
 .claude/skills/stripe-projects-cli
 .cursor/rules/stripe-projects-cli.mdc
+# `stripe projects init` also writes a Claude settings file that allows every
+# `stripe` command without a prompt. Keep it local; a settings file meant to be
+# shared can still be added with `git add -f`.
+.claude/settings.json
