@@ -90,3 +90,20 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Credentials and the Stripe Projects skills
+
+The Stripe CLI writes its own agent skills into `.agents/skills/` (gitignored), and the managed block below points to them. Where they conflict with these rules, these rules win:
+
+- Never print credential values: not from `.env`, `.env.local`, `stripe projects env`, `printenv` or a provider CLI. Check that a variable is set by its name only.
+- Never copy `.env` or `.env.local` to a deployment host or any other remote. Production deploys go through Vercel's Git integration. When a host needs a variable, set that one variable by name, with the maintainer's approval.
+
+<!-- stripe-projects-cli managed:agents-md:start -->
+## Stripe Projects CLI
+
+This repository is initialized for the Stripe project "swttr".
+
+## Tools used
+
+- [Stripe CLI](https://docs.stripe.com/stripe-cli) with the `projects` plugin to manage third-party services, credentials, and deployments for this project. Use the stripe-projects-cli to manage deploying and access to third party services.
+<!-- stripe-projects-cli managed:agents-md:end -->

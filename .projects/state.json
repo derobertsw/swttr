@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "providers": {
+    "posthog": {
+      "name": "PostHog"
+    },
+    "vercel": {
+      "name": "Vercel"
+    }
+  },
+  "resources": {
+    "posthog-plan": {
+      "livemode": true,
+      "name": "posthog-plan",
+      "providerName": "PostHog",
+      "serviceId": "free"
+    },
+    "swttr-analytics": {
+      "livemode": true,
+      "name": "swttr-analytics",
+      "providerName": "PostHog",
+      "serviceId": "analytics"
+    }
+  }
+}

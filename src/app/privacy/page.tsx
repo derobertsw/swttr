@@ -14,7 +14,7 @@ export default function PrivacyPage() {
       <article className="w-full max-w-2xl space-y-8 lg:self-start text-sm leading-relaxed text-muted-foreground [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_li]:pl-1 [&_strong]:font-semibold [&_strong]:text-foreground">
         <header className="space-y-3">
           <h1 className="text-title font-semibold text-foreground md:text-title-lg">Privacy Policy</h1>
-          <p>Last updated: <time dateTime="2026-11-23">November 23, 2026</time></p>
+          <p>Last updated: <time dateTime="2026-12-20">December 20, 2026</time></p>
           <p>
             SWTTR helps you choose layers and plan outdoor trips. This policy covers the SWTTR
             website and its iPhone and Mac apps. We use information to provide these features,
@@ -119,6 +119,15 @@ export default function PrivacyPage() {
               directly, which exposes your IP address and the map areas requested to that service.
             </li>
             <li><strong>Google Forms</strong> hosts feedback and support messages you choose to submit.</li>
+            <li>
+              <strong>PostHog</strong> receives anonymous page-view analytics from the SWTTR website so we
+              can see which pages are used: the page address, with search parameters and campaign tags
+              removed and trip IDs, trip dates and invitation links replaced by placeholders, a random
+              analytics ID, time on page, browser and device type, the referring site, and the IP address
+              of the request, which PostHog can use to estimate a rough location. We do not send your name,
+              email, Clerk user ID, or what you type or save. Analytics is off in the iPhone and Mac apps,
+              and browsers that send a Do Not Track signal are not counted.
+            </li>
           </ul>
           <p>
             External links, such as product pages, conditions reports, and Apple or Google Maps, open
@@ -133,6 +142,9 @@ export default function PrivacyPage() {
           <p>
             Clerk uses cookies and session storage to keep you signed in. SWTTR uses local storage for
             preferences, including optional body measurements, and session storage for your outing draft.
+            On the website, PostHog keeps a random analytics ID in local storage so returning visits can be
+            counted. It does not set cookies: if local storage is unavailable, the ID lasts only for that
+            visit.
             The native apps also keep web session data so sign-in can survive reopening the app. Clearing
             website or app data removes local copies and may sign you out; it does not delete data saved
             to your account. Signing out alone does not erase every local preference or draft.
@@ -158,7 +170,8 @@ export default function PrivacyPage() {
           <p>
             Operational logs and provider backups can remain for their retention periods after active
             data is removed. Vercel log retention depends on the hosting plan and logging configuration;
-            Open-Meteo describes a 90-day log retention period. Deleting your account or clearing your
+            Open-Meteo describes a 90-day log retention period, and PostHog keeps analytics events for its
+            data retention period. Deleting your account or clearing your
             device does not immediately erase those separate copies.
           </p>
         </section>

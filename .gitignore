@@ -57,3 +57,25 @@ apple/**/.swiftpm/
 macos/.build/
 macos/.swiftpm/
 macos/*.xcodeproj/
+
+.projects/cache
+.projects/vault
+.projects/state.local.json
+.projects/state.test.json
+.projects/state.local.test.json
+.env
+.env.*
+!.env.example
+
+# Agent skills and rules written by the Stripe CLI. It regenerates them, and
+# their instructions (printing tokens, `git add .`, copying .env to hosts)
+# don't fit this repo's rules, so they stay local.
+.agents/skills/sp-*/
+.agents/skills/stripe-projects-cli/
+.claude/skills/sp-*
+.claude/skills/stripe-projects-cli
+.cursor/rules/stripe-projects-cli.mdc
+# `stripe projects init` also writes a Claude settings file that allows every
+# `stripe` command without a prompt. Keep it local; a settings file meant to be
+# shared can still be added with `git add -f`.
+.claude/settings.json

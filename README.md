@@ -435,6 +435,14 @@ MPP_SECRET_KEY=...
 # it's unavailable, but stays can still be saved with an address or typed
 # coordinates. See docs/trip-locations.md.
 GEOAPIFY_API_KEY=...
+
+# Anonymous page-view analytics (optional; off without them, and always off in
+# the iPhone and Mac apps). Use the PostHog project token (phc_...), never a
+# personal API key. Stripe Projects writes them to .env as SWTTR_ANALYTICS_API_KEY
+# and SWTTR_ANALYTICS_HOST. Settings live in src/lib/analytics.ts; anything beyond
+# page views needs a privacy policy update first.
+NEXT_PUBLIC_POSTHOG_KEY=phc_...
+NEXT_PUBLIC_POSTHOG_HOST=https://us.i.posthog.com
 ```
 
 Without Supabase configured, database-backed API routes return 503. The home page then falls back to static layer recommendations from `src/data/layerRecommendations.json`, or shows a Try again prompt for activities that have none.
