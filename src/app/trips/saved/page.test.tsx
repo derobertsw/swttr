@@ -28,6 +28,7 @@ describe("Saved on this device (#214)", () => {
     setOnline(true);
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     setOnline(true);
   });
@@ -136,8 +137,13 @@ describe("Saved on this device (#214)", () => {
     // The browser says it's online, but nothing loads, so Clerk never does.
     fakeClerkState.loaded = false;
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+    // The page's wait for the account, on a fake clock: a real 3-second timer
+    // can fire far later on a busy machine. IndexedDB runs on setImmediate.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     await show("trip=trip-1");
-    expect(await screen.findByRole("heading", { level: 1, name: "Rogers Pass" }, { timeout: 5000 })).toBeInTheDocument();
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    vi.useRealTimers();
+    expect(await screen.findByRole("heading", { level: 1, name: "Rogers Pass" })).toBeInTheDocument();
     expect(screen.getByText(/^Showing saved copy; changes since .* are unknown\.$/)).toBeInTheDocument();
     expect(screen.queryByText(/Sign in to check/)).not.toBeInTheDocument();
   });
