@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
@@ -122,13 +122,27 @@ function SavedBriefs() {
   // Only with a connection can Clerk say nobody is signed in.
   const signedOut = isLoaded && !userId && online;
 
+  // Removing the copy shown replaces its view with "Not saved on this
+  // device", which says what happened: focus moves there once it renders.
+  // Each removal is a new request, used once, and only for the trip removed.
+  const [focusRequest, setFocusRequest] = useState<{ trip: string } | null>(null);
+  const handledFocus = useRef<{ trip: string } | null>(null);
+  const removed = useCallback((trip: string, message: string) => { setNotice(message); setFocusRequest({ trip }); }, []);
+  useEffect(() => {
+    if (!focusRequest || handledFocus.current === focusRequest) return;
+    if (focusRequest.trip !== tripId) { handledFocus.current = focusRequest; return; }
+    if (!ready || shown) return;
+    handledFocus.current = focusRequest;
+    document.getElementById(MISSING_HEADING)?.focus();
+  }, [focusRequest, tripId, ready, shown]);
+
   if (!ready) return <p role="status" className="text-base text-muted-foreground">Opening saved trips…</p>;
 
   if (tripId) {
     return <div className="flex w-full min-w-0 flex-col gap-5">
       <BackLink href="/trips/saved">Saved on this device</BackLink>
       {shown ? (
-        <SavedBriefDetail saved={shown} canCheck={canCheck} signedOut={signedOut} onChanged={load} onRemoved={setNotice} />
+        <SavedBriefDetail saved={shown} canCheck={canCheck} signedOut={signedOut} onChanged={load} onRemoved={removed} />
       ) : (
         <div className="flex flex-col gap-2">
           <h1 id={MISSING_HEADING} tabIndex={-1} aria-describedby={MISSING_NOTICE} className="text-title font-semibold text-foreground">Not saved on this device</h1>
@@ -208,7 +222,7 @@ function useRemoveWhenGone(saved: SavedBrief, gone: boolean, onChanged: () => Pr
 }
 
 function SavedBriefDetail({ saved, canCheck, signedOut, onChanged, onRemoved }: {
-  saved: SavedBrief; canCheck: boolean; signedOut: boolean; onChanged: () => Promise<void>; onRemoved: (message: string) => void;
+  saved: SavedBrief; canCheck: boolean; signedOut: boolean; onChanged: () => Promise<void>; onRemoved: (trip: string, message: string) => void;
 }) {
   const online = useOnline();
   const { check, recheck } = useBriefCheck(saved, canCheck);
@@ -241,10 +255,8 @@ function SavedBriefDetail({ saved, canCheck, signedOut, onChanged, onRemoved }: 
     setWorking("remove"); setError(null);
     try {
       await removeSavedBrief(saved.trip_id);
-      onRemoved(`Removed ${saved.brief.trip.name} from this device. The trip online hasn't changed.`);
+      onRemoved(saved.trip_id, `Removed ${saved.brief.trip.name} from this device. The trip online hasn't changed.`);
       await onChanged();
-      // This view goes with the copy: focus moves to the page that replaces it, which says what happened.
-      setTimeout(() => document.getElementById(MISSING_HEADING)?.focus(), 0);
     } catch (err) {
       setError(`Couldn't remove the saved copy: ${errorMessage(err)}`);
       setWorking(null);

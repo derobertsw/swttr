@@ -188,8 +188,12 @@ describe("TripDayFeedback", () => {
     const fetchMock = vi.fn(() => jsonResponse(started ? { status: "open", feedback: null }
       : { status: "not_started", opens_at: "2099-10-10T13:00:00.000Z" }));
     vi.stubGlobal("fetch", fetchMock);
+    const listen = vi.spyOn(document, "addEventListener");
     render(dayFeedback());
     await waitFor(() => expect(gets(fetchMock)).toBe(1));
+    // The card listens only once the not-started answer is in, so wait for it.
+    await waitFor(() => expect(listen).toHaveBeenCalledWith("visibilitychange", expect.any(Function)));
+    listen.mockRestore();
     started = true;
     document.dispatchEvent(new Event("visibilitychange"));
     expect(await screen.findByRole("heading", { name: "How did it go?" })).toBeInTheDocument();
